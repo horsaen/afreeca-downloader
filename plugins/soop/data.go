@@ -10,7 +10,10 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 )
+
+var httpClient = tools.NewHTTPClient(60 * time.Second)
 
 type Channel struct {
 	Channel struct {
@@ -39,7 +42,7 @@ func InitCredentials(loginUser, password string) {
 }
 
 func GetBroadNo(bjid string) string {
-	res, err := http.Get("https://api-channel.sooplive.co.kr/v1.1/channel/" + bjid + "/home/section/broad")
+	res, err := tools.GetWithRetry(httpClient, "https://api-channel.sooplive.co.kr/v1.1/channel/"+bjid+"/home/section/broad", 3, time.Second)
 
 	if err != nil || res == nil {
 		return ""
@@ -56,26 +59,29 @@ func GetBroadNo(bjid string) string {
 }
 
 func GetStreamTk(bjid, broad_no string) string {
-	url := "https://live.sooplive.co.kr/afreeca/player_live_api.php?bjid=" + bjid
+	endpoint := "https://live.sooplive.co.kr/afreeca/player_live_api.php?bjid=" + bjid
 
 	payload := fmt.Sprintf(
 		"bid=%s&broad_no=%s&type=live&pwd=&player_type=html5&stream_type=common&quality=HD&mode=landing&from_api=0&is_revive=false",
 		bjid, broad_no,
 	)
 
-	req, _ := http.NewRequest("POST", url, strings.NewReader(payload))
-
 	cookies := tools.LoadCookies("soop")
 
-	req.Header.Set("User-Agent", "Mozilla/5.0 (X11; Linux x86_64; rv:144.0) Gecko/20100101 Firefox/144.0")
-	req.Header.Set("Accept", "application/json, text/javascript, */*; q=0.01")
-	req.Header.Set("Accept-Language", "en-US,en;q=0.5")
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	req.Header.Set("Cookie", "AuthTicket="+cookies[0])
+	resp, err := tools.DoWithRetry(httpClient, func() (*http.Request, error) {
+		req, err := http.NewRequest("POST", endpoint, strings.NewReader(payload))
+		if err != nil {
+			return nil, err
+		}
+		req.Header.Set("User-Agent", "Mozilla/5.0 (X11; Linux x86_64; rv:144.0) Gecko/20100101 Firefox/144.0")
+		req.Header.Set("Accept", "application/json, text/javascript, */*; q=0.01")
+		req.Header.Set("Accept-Language", "en-US,en;q=0.5")
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.Header.Set("Cookie", "AuthTicket="+cookies[0])
+		return req, nil
+	}, 3, time.Second)
 
-	resp, err := http.DefaultClient.Do(req)
-
-	if err != nil {
+	if err != nil || resp == nil {
 		return ""
 	}
 
@@ -90,26 +96,29 @@ func GetStreamTk(bjid, broad_no string) string {
 }
 
 func GetStreamAid(bjid, broad_no string, retries int) string {
-	url := "https://live.sooplive.co.kr/afreeca/player_live_api.php?bjid=" + bjid
+	endpoint := "https://live.sooplive.co.kr/afreeca/player_live_api.php?bjid=" + bjid
 
 	payload := fmt.Sprintf(
 		"bid=%s&broad_no=%s&type=aid&pwd=&player_type=html5&stream_type=common&quality=master&mode=landing&from_api=0&is_revive=false",
 		bjid, broad_no,
 	)
 
-	req, _ := http.NewRequest("POST", url, strings.NewReader(payload))
-
 	cookies := tools.LoadCookies("soop")
 
-	req.Header.Set("User-Agent", "Mozilla/5.0 (X11; Linux x86_64; rv:144.0) Gecko/20100101 Firefox/144.0")
-	req.Header.Set("Accept", "application/json, text/javascript, */*; q=0.01")
-	req.Header.Set("Accept-Language", "en-US,en;q=0.5")
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	req.Header.Set("Cookie", "AuthTicket="+cookies[0])
+	resp, err := tools.DoWithRetry(httpClient, func() (*http.Request, error) {
+		req, err := http.NewRequest("POST", endpoint, strings.NewReader(payload))
+		if err != nil {
+			return nil, err
+		}
+		req.Header.Set("User-Agent", "Mozilla/5.0 (X11; Linux x86_64; rv:144.0) Gecko/20100101 Firefox/144.0")
+		req.Header.Set("Accept", "application/json, text/javascript, */*; q=0.01")
+		req.Header.Set("Accept-Language", "en-US,en;q=0.5")
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.Header.Set("Cookie", "AuthTicket="+cookies[0])
+		return req, nil
+	}, 3, time.Second)
 
-	resp, err := http.DefaultClient.Do(req)
-
-	if err != nil {
+	if err != nil || resp == nil {
 		return ""
 	}
 
@@ -130,20 +139,24 @@ func GetStreamAid(bjid, broad_no string, retries int) string {
 }
 
 func GetStreamServer(broad_no string, retries int) string {
-	url := fmt.Sprintf("https://livestream-manager.sooplive.com/broad_stream_assign.html?return_type=gcp_cdn&use_cors=true&cors_origin_url=play.sooplive.co.kr&broad_key=%s-common-master-hls&player_mode=landing", broad_no)
-	req, _ := http.NewRequest("GET", url, nil)
+	endpoint := fmt.Sprintf("https://livestream-manager.sooplive.com/broad_stream_assign.html?return_type=gcp_cdn&use_cors=true&cors_origin_url=play.sooplive.co.kr&broad_key=%s-common-master-hls&player_mode=landing", broad_no)
 
 	cookies := tools.LoadCookies("soop")
 
-	req.Header.Set("User-Agent", "Mozilla/5.0 (X11; Linux x86_64; rv:144.0) Gecko/20100101 Firefox/144.0")
-	req.Header.Set("Accept", "application/json, text/javascript, */*; q=0.01")
-	req.Header.Set("Accept-Language", "en-US,en;q=0.5")
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	req.Header.Set("Cookie", "AuthTicket="+cookies[0])
+	resp, err := tools.DoWithRetry(httpClient, func() (*http.Request, error) {
+		req, err := http.NewRequest("GET", endpoint, nil)
+		if err != nil {
+			return nil, err
+		}
+		req.Header.Set("User-Agent", "Mozilla/5.0 (X11; Linux x86_64; rv:144.0) Gecko/20100101 Firefox/144.0")
+		req.Header.Set("Accept", "application/json, text/javascript, */*; q=0.01")
+		req.Header.Set("Accept-Language", "en-US,en;q=0.5")
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.Header.Set("Cookie", "AuthTicket="+cookies[0])
+		return req, nil
+	}, 3, time.Second)
 
-	resp, err := http.DefaultClient.Do(req)
-
-	if err != nil {
+	if err != nil || resp == nil {
 		return ""
 	}
 
@@ -168,7 +181,7 @@ func GetMasterPlist(server, aid string) string {
 }
 
 func GetStreamQualities(master string, quality int) string {
-	res, err := http.Get(master)
+	res, err := tools.GetWithRetry(httpClient, master, 3, time.Second)
 
 	if err != nil || res == nil {
 		return ""

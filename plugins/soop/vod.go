@@ -9,6 +9,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 )
 
 type UserVod struct {
@@ -93,13 +94,11 @@ func GetUserVods(bjid string) []string {
 	var playlists []string
 
 	for url != "" {
-		req, err := http.NewRequest("GET", url, nil)
-		if err != nil {
-			break
-		}
-
-		resp, err := http.DefaultClient.Do(req)
-		if err != nil {
+		currentURL := url
+		resp, err := tools.DoWithRetry(httpClient, func() (*http.Request, error) {
+			return http.NewRequest("GET", currentURL, nil)
+		}, 3, time.Second)
+		if err != nil || resp == nil {
 			break
 		}
 
@@ -132,19 +131,22 @@ func GetVideoManifest(titleNo string) ([]string, string) {
 		titleNo,
 	)
 
-	req, _ := http.NewRequest("POST", url, strings.NewReader(payload))
-
 	cookies := tools.LoadCookies("soop")
 
-	req.Header.Set("User-Agent", "Mozilla/5.0 (X11; Linux x86_64; rv:144.0) Gecko/20100101 Firefox/144.0")
-	req.Header.Set("Accept", "application/json, text/javascript, */*; q=0.01")
-	req.Header.Set("Accept-Language", "en-US,en;q=0.5")
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	req.Header.Set("Cookie", "AuthTicket="+cookies[0])
+	resp, err := tools.DoWithRetry(httpClient, func() (*http.Request, error) {
+		req, err := http.NewRequest("POST", url, strings.NewReader(payload))
+		if err != nil {
+			return nil, err
+		}
+		req.Header.Set("User-Agent", "Mozilla/5.0 (X11; Linux x86_64; rv:144.0) Gecko/20100101 Firefox/144.0")
+		req.Header.Set("Accept", "application/json, text/javascript, */*; q=0.01")
+		req.Header.Set("Accept-Language", "en-US,en;q=0.5")
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.Header.Set("Cookie", "AuthTicket="+cookies[0])
+		return req, nil
+	}, 3, time.Second)
 
-	resp, err := http.DefaultClient.Do(req)
-
-	if err != nil {
+	if err != nil || resp == nil {
 		return nil, ""
 	}
 

@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"strings"
+	"time"
 )
 
 type LoginStruct struct {
@@ -18,13 +19,16 @@ func UserLogin(username, password string) bool {
 
 	payload := fmt.Sprintf("szWork=login&szType=json&szUid=%s&szPassword=%s&isSaveId=false&szScriptVar=oLoginRet&szAction=&isLoginRetain=Y", username, password)
 
-	req, _ := http.NewRequest("POST", url, strings.NewReader(payload))
+	resp, err := tools.DoWithRetry(httpClient, func() (*http.Request, error) {
+		req, err := http.NewRequest("POST", url, strings.NewReader(payload))
+		if err != nil {
+			return nil, err
+		}
+		req.Header.Add("content-type", "application/x-www-form-urlencoded")
+		return req, nil
+	}, 3, time.Second)
 
-	req.Header.Add("content-type", "application/x-www-form-urlencoded")
-
-	resp, err := http.DefaultClient.Do(req)
-
-	if err != nil {
+	if err != nil || resp == nil {
 		return false
 	}
 

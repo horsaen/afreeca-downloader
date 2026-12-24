@@ -2,13 +2,13 @@ package soop
 
 import (
 	"fmt"
+	"horsaen/afreeca-downloader/tools"
 	"io"
-	"net/http"
 	"time"
 )
 
 func CheckOnline(bjid string) bool {
-	res, err := http.Get("https://api-channel.sooplive.co.kr/v1.1/channel/" + bjid + "/home/section/broad")
+	res, err := tools.GetWithRetry(httpClient, "https://api-channel.sooplive.co.kr/v1.1/channel/"+bjid+"/home/section/broad", 3, time.Second)
 
 	if err != nil || res == nil {
 		return false
