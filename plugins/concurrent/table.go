@@ -33,7 +33,7 @@ func Table(users [][]string) {
 	for index, header := range headers {
 		fmt.Printf("%-*s  ", widths[index], header)
 	}
-	fmt.Println()
+	fmt.Print("\033[K\n")
 
 	for index := range headers {
 		fmt.Print(strings.Repeat("-", widths[index]))
@@ -41,7 +41,7 @@ func Table(users [][]string) {
 			fmt.Print("  ")
 		}
 	}
-	fmt.Println()
+	fmt.Print("\033[K\n")
 
 	for _, user := range users {
 		for index := 0; index < len(headers); index++ {
@@ -51,6 +51,6 @@ func Table(users [][]string) {
 			}
 			fmt.Printf("%-*s  ", widths[index], value)
 		}
-		fmt.Println()
+		fmt.Print("\033[K\n")
 	}
 }
