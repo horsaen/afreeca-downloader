@@ -6,6 +6,7 @@ require (
 	github.com/andybalholm/brotli v1.1.0
 	github.com/charmbracelet/bubbletea v0.25.0
 	github.com/muesli/termenv v0.15.2
+	golang.org/x/term v0.20.0
 )
 
 require (
@@ -21,7 +22,6 @@ require (
 	github.com/muesli/reflow v0.3.0 // indirect
 	github.com/rivo/uniseg v0.4.6 // indirect
 	golang.org/x/sync v0.7.0 // indirect
-	golang.org/x/term v0.20.0 // indirect
 	golang.org/x/text v0.14.0 // indirect
 )
 
