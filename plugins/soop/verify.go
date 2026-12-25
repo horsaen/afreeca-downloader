@@ -2,23 +2,12 @@ package soop
 
 import (
 	"fmt"
-	"horsaen/afreeca-downloader/tools"
-	"io"
 	"time"
 )
 
 func CheckOnline(bjid string) bool {
-	res, err := tools.GetWithRetry(httpClient, "https://api-channel.sooplive.co.kr/v1.1/channel/"+bjid+"/home/section/broad", 3, time.Second)
-
-	if err != nil || res == nil {
-		return false
-	}
-
-	defer res.Body.Close()
-
-	body, _ := io.ReadAll(res.Body)
-
-	return len(body) > 0
+	broadNo := GetBroadNo(bjid)
+	return broadNo != "" && broadNo != "0"
 }
 
 func DvrCheck(bjId string) bool {

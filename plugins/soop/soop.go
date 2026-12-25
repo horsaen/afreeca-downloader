@@ -60,32 +60,33 @@ func Concurrent(index int, user []string, updates chan<- tools.ConcurrentRow) {
 }
 
 func Start(bjid string) {
-	if DvrCheck(bjid) {
-		fmt.Printf("User %s online.\n", bjid)
-		broad_no := GetBroadNo(bjid)
+	for {
+		DvrCheck(bjid)
 
-		if broad_no == "" || broad_no == "0" {
-			return
+		broadNo := GetBroadNo(bjid)
+		if broadNo == "" || broadNo == "0" {
+			time.Sleep(3 * time.Minute)
+			continue
 		}
 
-		aid := GetStreamAid(bjid, broad_no, 0)
-
-		server := GetStreamServer(broad_no, 0)
-
+		aid := GetStreamAid(bjid, broadNo, 0)
+		server := GetStreamServer(broadNo, 0)
 		if aid == "" || server == "" {
-			return
+			fmt.Printf("User %s stream unavailable, rechecking in 3 minutes.\n", bjid)
+			time.Sleep(3 * time.Minute)
+			continue
 		}
 
 		master := GetMasterPlist(server, aid)
-
 		playlist := GetStreamQualities(master, 0)
-
 		if playlist == "" {
-			return
+			fmt.Printf("User %s playlist unavailable, rechecking in 3 minutes.\n", bjid)
+			time.Sleep(3 * time.Minute)
+			continue
 		}
 
+		fmt.Printf("User %s online.\n", bjid)
 		base, stream := GetStream(server, playlist)
-
-		Download(bjid, broad_no, base, stream)
+		Download(bjid, broadNo, base, stream)
 	}
 }

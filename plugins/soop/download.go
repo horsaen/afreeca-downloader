@@ -150,7 +150,6 @@ func Download(bjid, broad_no, base, stream string) {
 	)
 	if !ok {
 		fmt.Println("\nStream has ended, resuming polling.")
-		Start(bjid)
 	}
 }
 
